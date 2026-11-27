@@ -1409,7 +1409,7 @@
   "暂未接入": "Not available yet",
   "NexaCL核心贡献者（管理员审核）": "NexaMC core contributor (administrator review)",
   "GitHub账号注册超过3年": "GitHub account older than 3 years",
-  "拥有至少10000 Star且主要语言不是Markdown的仓库": "Own a repository with at least 10,000 stars and a primary language other than Markdown",
+  "拥有至少1000 Star且主要语言不是Markdown的仓库": "Own a repository with at least 1,000 stars and a primary language other than Markdown",
   "GitHub关注者超过500人": "More than 500 GitHub followers",
   "Nexa-MC组织成员": "Member of the Nexa-MC organization",
   "拥有下载量超过1000且评分至少3.0的插件": "Own a plugin with more than 1,000 downloads and a rating of at least 3.0",
