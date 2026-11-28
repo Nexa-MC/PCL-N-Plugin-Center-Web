@@ -1,6 +1,6 @@
 <template>
   <section class="store-page">
-    <div class="manage-page-heading"><div><span class="manage-eyebrow">{{ $ui(kind === 'plugin' ? '开发者控制台' : '创作者控制台') }}</span><h1>{{ selected?.name || $ui(creating ? '新建项目' : view === 'overview' ? '工作概览' : view === 'finance' ? '商店订单收入与提现' : categoryTitle) }}</h1></div><router-link v-if="creating || projectId" class="secondary-button" :to="basePath">{{ $ui('返回项目列表') }}</router-link><router-link v-else-if="view === 'projects' && allowed" class="primary-button" :to="basePath + '/new'">{{ $ui('新建项目') }}</router-link></div>
+    <div class="manage-page-heading"><div><span class="manage-eyebrow">{{ $ui(kind === 'plugin' ? '开发者控制台' : '创作者控制台') }}</span><h1>{{ selected?.name || $ui(creating ? '新建项目' : view === 'overview' ? '工作概览' : categoryTitle) }}</h1></div><router-link v-if="creating || projectId" class="secondary-button" :to="basePath">{{ $ui('返回项目列表') }}</router-link><router-link v-else-if="view === 'projects' && allowed" class="primary-button" :to="basePath + '/new'">{{ $ui('新建项目') }}</router-link></div>
     <p v-if="checking" role="status">{{ $ui('正在检查会话…') }}</p>
     <section v-else-if="error && !session" class="work-panel"><p class="form-error" role="alert">{{ $ui(error) }}</p><button class="secondary-button" @click="initialize">{{ $ui('重新连接') }}</button></section>
     <section v-else-if="sidecar && session && !allowed" class="work-panel"><h2>{{ $ui('Sidecar 项目需要受信任开发者资格') }}</h2><DeveloperApplication kind="trusted_developer" embedded @granted="initialize" /></section>
@@ -8,8 +8,7 @@
     <template v-else>
       <p v-if="error" class="form-error" role="alert">{{ $ui(error) }}</p><p v-if="message" class="form-success" role="status">{{ $ui(message) }}</p>
       <PublisherContentSummary v-if="view === 'overview'" :show-console-link="false" :kind="kind" />
-      <PublisherFinance v-else-if="view === 'finance'" />
-      <section v-else-if="creating" class="work-panel project-create"><h2>{{ $ui('创建内容草稿') }}</h2><p class="store-muted">{{ $ui('创建草稿后，可在项目管理中完善介绍、提交版本和设置商品。') }}</p><form class="store-form" @submit.prevent="create"><label>{{ $ui('名称') }}<input v-model.trim="form.name" required maxlength="120" /></label><label>{{ $ui('简介') }}<input v-model.trim="form.summary" required maxlength="400" /></label><label>{{ $ui('详细介绍') }}<textarea v-model.trim="form.description" required maxlength="12000" rows="6" /></label><label>{{ $ui('价格（整数N代币，0表示免费）') }}<input v-model.number="form.tokenPrice" type="number" min="0" max="1000000000" step="1" required /></label><div class="actions"><button class="primary-button" :disabled="busy || testMode">{{ $ui('创建草稿') }}</button><router-link class="secondary-button" :to="basePath">{{ $ui('取消') }}</router-link></div></form></section>
+      <section v-else-if="creating" class="work-panel project-create"><h2>{{ $ui('创建内容草稿') }}</h2><p class="store-muted">{{ $ui('创建草稿后，可在项目管理中完善介绍、提交版本。') }}</p><form class="store-form" @submit.prevent="create"><label>{{ $ui('名称') }}<input v-model.trim="form.name" required maxlength="120" /></label><label>{{ $ui('简介') }}<input v-model.trim="form.summary" required maxlength="400" /></label><label>{{ $ui('详细介绍') }}<textarea v-model.trim="form.description" required maxlength="12000" rows="6" /></label><div class="actions"><button class="primary-button" :disabled="busy || testMode">{{ $ui('创建草稿') }}</button><router-link class="secondary-button" :to="basePath">{{ $ui('取消') }}</router-link></div></form></section>
       <template v-else-if="projectId">
         <div v-if="selected" class="project-editor">
           <nav class="project-settings-nav" :aria-label="$ui('项目设置')"><router-link v-for="entry in tabs" :key="entry.key" :to="{path:route.path,query:{tab:entry.key}}" :class="{active:tab === entry.key}" :aria-current="tab === entry.key ? 'page' : 'false'">{{ $ui(entry.label) }}</router-link></nav>
@@ -23,7 +22,7 @@
             </template>
             <StoreMediaEditor v-else-if="tab === 'media'" :item="selected" :media="media" @changed="refresh" />
             <PublisherReviews v-else-if="tab === 'reviews'" :item-id="selected.id" />
-            <template v-else><p class="store-muted">{{ $ui('真实付费与打款尚未开放；免费内容也需要账户购买取得拥有权。') }}</p><StoreDiscountEditor :item-id="selected.id" /><section v-if="kind === 'plugin'" class="work-panel"><h2>{{ $ui('新增插件内独立商品') }}</h2><form class="store-form" @submit.prevent="createProduct"><label>{{ $ui('商品标识') }}<input v-model.trim="sku" required pattern="[a-z][a-z0-9_-]{1,63}" maxlength="64" /></label><label>{{ $ui('商品名称') }}<input v-model.trim="skuName" required maxlength="120" /></label><label>{{ $ui('价格（整数N代币，0表示免费）') }}<input v-model.number="skuPrice" type="number" min="0" max="1000000000" step="1" required /></label><button class="secondary-button" :disabled="busy || testMode">{{ $ui('创建独立商品') }}</button></form><code v-if="createdProduct">{{ createdProduct }}</code></section></template>
+            <template v-else><p class="store-muted">{{ $ui('插件附加内容可由用户免费领取。') }}</p><section v-if="kind === 'plugin'" class="work-panel"><h2>{{ $ui('新增插件内独立商品') }}</h2><form class="store-form" @submit.prevent="createProduct"><label>{{ $ui('商品标识') }}<input v-model.trim="sku" required pattern="[a-z][a-z0-9_-]{1,63}" maxlength="64" /></label><label>{{ $ui('商品名称') }}<input v-model.trim="skuName" required maxlength="120" /></label><button class="secondary-button" :disabled="busy || testMode">{{ $ui('创建独立商品') }}</button></form><code v-if="createdProduct">{{ createdProduct }}</code></section></template>
           </div>
         </div>
       </template>
@@ -39,9 +38,7 @@ import { store, storeState, type StoreContent, type StoreKind,type ProjectMedia,
 import PublisherContentSummary from '@/components/PublisherContentSummary.vue';
 import StoreMediaEditor from '@/components/StoreMediaEditor.vue';
 import PublisherReviews from '@/components/PublisherReviews.vue';
-import PublisherFinance from '@/components/PublisherFinance.vue';
 import DeveloperApplication from '@/components/DeveloperApplication.vue';
-import StoreDiscountEditor from '@/components/StoreDiscountEditor.vue';
 import '@/styles/store.css';
 import { ui } from '@/languages/localize';
 const route = useRoute(), router = useRouter(), kind = computed<StoreKind>(() => route.meta.storeKind === 'theme' ? 'theme' : 'plugin');
@@ -49,23 +46,23 @@ const sidecar = computed(() => route.meta.projectType === 'sidecar'), projectTyp
 const projectId = computed(() => String(route.params.projectId || '')), creating = computed(() => route.meta.projectCreate === true);
 const basePath = computed(() => '/publisher/' + (kind.value === 'theme' ? 'themes' : sidecar.value ? 'sidecars' : 'plugins'));
 const categoryTitle = computed(() => kind.value === 'theme' ? '主题项目' : sidecar.value ? 'Sidecar 项目' : '插件项目');
-const tabs = [{key:'general',label:'基本信息'},{key:'description',label:'项目介绍'},{key:'media',label:'封面与媒体'},{key:'versions',label:'版本记录'},{key:'monetization',label:'商品设置'},{key:'reviews',label:'评分与评价'}];
-const tab = computed(() => tabs.some(t => t.key === route.query.tab) ? String(route.query.tab) : 'general');
+const tabs = computed(() => [{key:'general',label:'基本信息'},{key:'description',label:'项目介绍'},{key:'media',label:'封面与媒体'},{key:'versions',label:'版本记录'},...(kind.value === 'plugin' ? [{key:'add-ons',label:'附加内容'}] : []),{key:'reviews',label:'评分与评价'}]);
+const tab = computed(() => tabs.value.some(t => t.key === route.query.tab) ? String(route.query.tab) : 'general');
 const media=ref<ProjectMedia[]>([]),info=ref<ProjectInfoStatus|null>(null);
 const search = ref(''), conflict = ref(false), releases = ref<{id:string;version:string;review_state:string;created_at:string}[]>([]);
 const filteredItems = computed(() => items.value.filter(item => (item.name+' '+item.summary).toLowerCase().includes(search.value.toLowerCase())));
-const view = computed(() => !creating.value && !projectId.value && ['overview', 'finance'].includes(String(route.query.view)) ? String(route.query.view) : 'projects');
+const view = computed(() => !creating.value && !projectId.value && route.query.view === 'overview' ? String(route.query.view) : 'projects');
 const session = ref<Session>(), checking = ref(true), busy = ref(false), error = ref(''), message = ref(''), items = ref<StoreContent[]>([]), selectedId = ref(''), summaryKey = ref(0);
 const testMode = computed(() => isTestSession()), allowed = computed(() => sidecar.value ? session.value?.trustedDeveloper === 1 : kind.value === 'plugin' ? session.value?.developer === 1 || session.value?.trustedDeveloper === 1 : session.value?.creator === 1);
 const form = reactive({ name: '', summary: '', description: '', tokenPrice: 0 }), selected = computed(() => items.value.find(item => item.id === selectedId.value));
-const version = ref('1.0.0'), file = ref<File>(), analysisId = ref(''), sku = ref(''), skuName = ref(''), skuPrice = ref(0), createdProduct = ref('');
+const version = ref('1.0.0'), file = ref<File>(), analysisId = ref(''), sku = ref(''), skuName = ref(''), createdProduct = ref('');
 async function refresh() { if (projectId.value) { const result = await store.project(projectId.value); if (result.item.kind !== kind.value || (kind.value === 'plugin' && result.item.project_type !== projectType.value)) throw new Error('项目不存在或无权访问'); items.value = [result.item];media.value=result.media||[];info.value=result.info||null; selectedId.value = result.item.id; releases.value = result.releases; } else { items.value = (await store.summary(kind.value, projectType.value)).items; } summaryKey.value++; }
 async function perform(run: () => Promise<void>) { if (busy.value) return; busy.value = true; error.value = ''; message.value = ''; try { await run(); await refresh(); } catch (e) { error.value = e instanceof Error ? e.message : '商店操作失败，请重试'; } finally { busy.value = false; } }
 async function create() { if (busy.value) return; busy.value = true; error.value = ''; try { const result = await store.create({kind:kind.value,projectType:projectType.value,...form}); Object.assign(form,{name:'',summary:'',description:''}); await router.push(basePath.value + '/' + encodeURIComponent(result.id)); } catch(e) { error.value = e instanceof Error ? e.message : '商店操作失败，请重试'; } finally { busy.value = false; } }
 async function save() { if (busy.value || !selected.value) return; busy.value = true; error.value = ''; conflict.value = false; try { const result = await store.update(selected.value, {name:form.name,summary:form.summary,description:form.description}); items.value = [result.item]; message.value = '修改已提交审核，审核通过后公开显示。';await refresh(); } catch(e) { conflict.value = e instanceof ApiError && e.status === 412; error.value = e instanceof Error ? e.message : '商店操作失败，请重试'; } finally { busy.value = false; } }
 function selectFile(event: Event) { file.value = (event.target as HTMLInputElement).files?.[0]; }
 function release() { if ((!sidecar.value && kind.value !== 'theme') || !selected.value || !file.value) return; const item = selected.value, uploadFile = file.value; void perform(async () => { const artifact = await store.upload(kind.value, uploadFile, projectType.value); await store.release(item, artifact.id, version.value, analysisId.value || undefined); message.value = '版本已提交，发布状态以审核结果为准。'; }); }
-function createProduct() { if (!selected.value) return; const id = selected.value.id; void perform(async () => { const result = await store.createProduct(id, sku.value, skuName.value, skuPrice.value); createdProduct.value = result.id; sku.value = ''; skuName.value = ''; message.value = '独立商品已创建，付费购买仍保持关闭。'; }); }
+function createProduct() { if (!selected.value) return; const id = selected.value.id; void perform(async () => { const result = await store.createProduct(id, sku.value, skuName.value, 0); createdProduct.value = result.id; sku.value = ''; skuName.value = ''; message.value = '附加内容已创建。'; }); }
 const dirty = computed(() => creating.value ? Boolean(form.name || form.summary || form.description) : Boolean(selected.value && ['name','summary','description'].some(key => form[key as 'name'|'summary'|'description'] !== selected.value?.[key as 'name'|'summary'|'description'])));
 function confirmLeave() { return !dirty.value || window.confirm(ui('尚有未保存的修改，确定离开吗？')); }
 onBeforeRouteLeave(confirmLeave);

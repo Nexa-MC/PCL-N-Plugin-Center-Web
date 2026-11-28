@@ -9,7 +9,7 @@
       <div v-else class="resource-grid">
         <router-link v-for="item in items" :key="item.id" :to="storePath(kind, item.id)" class="resource-card">
           <div class="resource-art"><img v-if="item.cover_id" :src="store.mediaUrl(item.cover_id)" :alt="item.name" loading="lazy" /><KoiIcon v-else :name="kind === 'plugin' ? 'code-square' : 'gallery-edit'" /></div>
-          <div class="resource-meta"><span :title="item.publisher_name">{{ item.publisher_name }}</span><strong>{{ price(item.token_price) }}</strong></div>
+          <div class="resource-meta"><span :title="item.publisher_name">{{ item.publisher_name }}</span><strong>{{ $ui(item.token_price === 0 ? '免费' : '当前不可领取') }}</strong></div>
           <h2>{{ item.name }}</h2>
           <p>{{ item.summary }}</p>
           <footer><span>{{ $ui('{0} 人拥有', [item.owner_count]) }}</span><span v-if="item.average_score !== null">★ {{ item.average_score.toFixed(1) }}</span><span v-else>{{ $ui('评分暂未公开') }}</span></footer>
@@ -28,7 +28,7 @@
           <p v-if="detail.item.sha256" class="store-hash">SHA-256 {{ detail.item.sha256 }}</p>
           <p v-if="detail.item.state !== 'published'" class="form-error">{{ $ui('内容目前未上架，停止新的获取；主题拥有者可在客户端安装。') }}</p>
           <p v-if="detail.item.security_status === 'confirmed_malicious'" class="form-error" role="alert">{{ $ui('此插件已确认恶意，已阻断下载与权益验证，启动器必须停止加载。') }}</p>
-          <div class="store-products"><article v-for="product in detail.products" :key="product.id" class="store-product"><div><h3>{{ product.kind === 'content' ? $ui('内容拥有权') : product.name }}</h3><p><del v-if="(product.regular_token_price ?? product.token_price) > product.token_price">{{ price(product.regular_token_price ?? product.token_price) }}</del> {{ price(product.token_price) }} <span v-if="product.kind === 'in_app'">· {{ $ui('插件内独立权益') }}</span></p></div><span v-if="detail.item.security_status === 'confirmed_malicious'" class="status-pill">{{ $ui('已阻断') }}</span><span v-else-if="product.owned" class="status-pill">{{ $ui('已拥有') }}</span><router-link v-else-if="!session" class="primary-button" :to="{ path: '/login', query: { return: route.fullPath } }">{{ $ui('登录后获取') }}</router-link><button v-else class="primary-button" :disabled="Boolean(busy) || product.token_price > 0 || !product.active || (product.kind === 'in_app' && !detail.owned)" @click="buy(product)">{{ $ui(product.token_price > 0 ? '付费购买暂未开放' : product.kind === 'in_app' && !detail.owned ? '请先取得基础内容' : '免费获取') }}</button></article></div>
+          <div class="store-products"><article v-for="product in detail.products.filter(product => product.token_price === 0 || product.owned)" :key="product.id" class="store-product"><div><h3>{{ product.kind === 'content' ? $ui('内容拥有权') : product.name }}</h3><p>{{ $ui(product.owned ? '已领取' : '免费') }} <span v-if="product.kind === 'in_app'">· {{ $ui('插件内独立权益') }}</span></p></div><span v-if="detail.item.security_status === 'confirmed_malicious'" class="status-pill">{{ $ui('已阻断') }}</span><span v-else-if="product.owned" class="status-pill">{{ $ui('已拥有') }}</span><router-link v-else-if="!session" class="primary-button" :to="{ path: '/login', query: { return: route.fullPath } }">{{ $ui('登录后获取') }}</router-link><button v-else class="primary-button" :disabled="Boolean(busy) || product.token_price > 0 || !product.active || (product.kind === 'in_app' && !detail.owned)" @click="buy(product)">{{ $ui(product.kind === 'in_app' && !detail.owned ? '请先取得基础内容' : '免费获取') }}</button></article></div>
           <div class="actions"><a v-if="kind === 'theme' && detail.item.security_status !== 'confirmed_malicious'" class="primary-button" :href="themeInstallLink(id)">{{ $ui('在 NexaCL 中安装') }}</a><span v-else class="status-pill">{{ $ui('插件包上传和下载暂未开放') }}</span><button class="secondary-button" :disabled="Boolean(busy)" @click="share">{{ $ui('分享') }}</button><button class="secondary-button" :disabled="!detail.owned || Boolean(busy)" @click="reportOpen = !reportOpen">{{ $ui('举报或补充信息') }}</button></div>
           <p v-if="kind === 'theme'" class="store-muted">{{ $ui('主题包仅通过 NexaCL 客户端安装，网页不提供文件下载。') }} <router-link to="/download">{{ $ui('下载 NexaCL') }}</router-link></p>
           <p class="store-muted">{{ $ui('安全或侵权问题无需购买：') }}<a href="mailto:security@pcln.top">{{ $ui('安全反馈') }}</a> · <a href="mailto:legal@pcln.top">{{ $ui('知识产权投诉') }}</a></p>
@@ -46,7 +46,6 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { platform, type Session } from '@/api/platform';
 import { store, themeInstallLink, storePath, storeState, type StoreContent, type StoreDetail, type StoreKind, type StoreProduct, type StoreReview } from '@/api/store';
-import { ui } from '@/languages/localize';
 import ProjectMedia from '@/components/ProjectMedia.vue';
 import StoreComments from '@/components/StoreComments.vue';
 import KoiIcon from '@/components/KoiIcon.vue';
@@ -54,15 +53,14 @@ import '@/styles/store.css';
 const route = useRoute(), kind = computed<StoreKind>(() => route.meta.storeKind === 'theme' ? 'theme' : 'plugin'), id = computed(() => String(route.params.id || ''));
 const session = ref<Session>(), search = ref(''), items = ref<StoreContent[]>([]), detail = ref<StoreDetail>(), reviews = ref<StoreReview[]>([]), offset = ref(0), total = ref(0), loading = ref(false), error = ref(''), busy = ref(''), message = ref('');
 const score = ref(5), reviewText = ref(''), reportText = ref(''), reportOpen = ref(false), keys = new Map<string, string>();
-const price = (value: number) => value === 0 ? ui('免费') : ui('{0} N代币', [value.toLocaleString()]);
 let generation = 0, timer: ReturnType<typeof setTimeout> | undefined;
 async function load() { const current = ++generation; loading.value = true; error.value = ''; try {
   session.value = await platform.session();
   if (id.value) { const [value, comments] = await Promise.all([store.detail(id.value), store.reviews(id.value)]); if (current !== generation) return; if (value.item.kind !== kind.value) throw new Error('商店内容不存在'); detail.value = value; reviews.value = comments.data; score.value = value.myReview?.score || 5; reviewText.value = value.myReview?.body || ''; }
-  else { const page = await store.catalog(kind.value, search.value.trim(), offset.value); if (current !== generation) return; items.value = page.data; total.value = page.pagination.total; }
+  else { const page = await store.catalog(kind.value, search.value.trim(), offset.value); if (current !== generation) return; items.value = page.data.filter(item => item.token_price === 0); total.value = page.pagination.total; }
 } catch (e) { if (current === generation) { detail.value = undefined; error.value = e instanceof Error ? e.message : '商店操作失败，请重试'; } } finally { if (current === generation) loading.value = false; } }
 async function action(name: string, run: () => Promise<void>) { if (busy.value) return; busy.value = name; error.value = ''; message.value = ''; try { await run(); } catch (e) { error.value = e instanceof Error ? e.message : '商店操作失败，请重试'; } finally { busy.value = ''; } }
-function buy(product: StoreProduct) { void action('purchase', async () => { const key = keys.get(product.id) || Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, '0')).join(''); keys.set(product.id, key); await store.purchase(product, key); await load(); message.value = '已取得内容拥有权。'; }); }
+function buy(product: StoreProduct) { if (product.token_price !== 0) return; void action('purchase', async () => { const key = keys.get(product.id) || Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, '0')).join(''); keys.set(product.id, key); await store.purchase(product, key); await load(); message.value = '已取得内容拥有权。'; }); }
 function saveReview() { void action('review', async () => { await store.review(id.value, score.value, reviewText.value); await load(); message.value = '评分已保存。'; }); }
 function report() { void action('report', async () => { await store.report(id.value, reportText.value); reportText.value = ''; reportOpen.value = false; await load(); message.value = '举报信息已记录；重复提交会补充原举报。'; }); }
 function share() { void action('share', async () => { const url = 'https://pcln.top' + storePath(kind.value, id.value); if (navigator.share) await navigator.share({ title: detail.value?.item.name, url }); else { await navigator.clipboard.writeText(url); message.value = '分享链接已复制。'; } }); }

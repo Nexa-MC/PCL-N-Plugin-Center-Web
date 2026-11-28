@@ -1,4 +1,4 @@
-import { commercialEntriesEnabled, isCommercialPage } from '../src/config/commercialAvailability.ts';
+import { isPaidPage, isPaidApi } from '../src/config/commercialAvailability.ts';
 // Web has no business tables or authentication implementation. Bindings target separately deployed projects.
 import { fetchReleaseCatalogs } from '../src/utils/releaseCatalog.ts';
 
@@ -28,6 +28,32 @@ async function githubReleases() {
   return response;
 }
 
+// Validate the two JSON creation endpoints at the public gateway as well as the API.
+async function freePublisherBody(request) {
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const bytes = new Uint8Array(65_536);
+  let length = 0;
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      if (chunk.value.length > bytes.length - length) {
+        await reader.cancel();
+        return null;
+      }
+      bytes.set(chunk.value, length);
+      length += chunk.value.length;
+    }
+    const body = bytes.subarray(0, length);
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body))?.tokenPrice === 0 ? body : null;
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname;
@@ -39,8 +65,8 @@ export default {
         return new Response(null, { status: 308, headers: { location: url.href, 'cache-control': 'public, max-age=300' } });
       }
       const publisherLanding = { 'dev.consol.pcln.top': '/publisher/plugins', 'creator.consol.pcln.top': '/publisher/themes' }[url.hostname];
-      if (!commercialEntriesEnabled && (isCommercialPage(path) || (publisherLanding && path === '/')))
-        return new Response(null, { status: 302, headers: { location: 'https://pcln.top/download', 'cache-control': 'no-store' } });
+      if (isPaidPage(path))
+        return new Response(null, { status: 302, headers: { location: 'https://pcln.top/store', 'cache-control': 'no-store' } });
       if (publisherLanding && path === '/') return new Response(null, { status: 302, headers: { location: new URL(publisherLanding, url).href, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } });
       if (path.startsWith('/webhooks/wp_wh/')) {
         const scope = path === '/webhooks/wp_wh/live' ? 'live' : 'test';
@@ -70,6 +96,8 @@ export default {
         return new Response(null, { status: 302, headers: { location: new URL('/manage', url).href, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } });
       }
       if (path === '/api/v1/github/releases') return await githubReleases();
+      if (isPaidApi(path)) return Response.json({ type: 'about:blank', status: 410, title: 'Gone', detail: '付费功能已下线' },
+        { status: 410, headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store' } });
       if (path.startsWith('/api/')) {
         const headers = new Headers(request.headers);
         headers.delete('x-nexa-gateway-token'); headers.delete('x-nexa-client-certificate');
@@ -80,6 +108,12 @@ export default {
           headers.set('x-nexa-gateway-token', env.LAUNCHER_GATEWAY_TOKEN);
           headers.set('x-nexa-client-certificate', certificate);
           headers.delete('cookie');
+        }
+        if (request.method === 'POST' && /^\/api\/v1\/publisher\/items(?:\/[^/]+\/products)?$/.test(path)) {
+          const body = await freePublisherBody(request);
+          if (!body) return Response.json({ status: 422, detail: '只能发布免费内容' },
+            { status: 422, headers: { 'cache-control': 'no-store' } });
+          return await env.API.fetch(new Request(request, { headers, body }));
         }
         return await env.API.fetch(new Request(request, { headers }));
       }

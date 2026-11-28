@@ -1,4 +1,3 @@
-import { commercialEntriesEnabled } from '../src/config/commercialAvailability.ts';
 import { canonicalPublicHtml } from './public-response.mjs';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, readdir, appendFile } from 'node:fs/promises';
@@ -11,16 +10,13 @@ if (!/^[a-f0-9]{40}$/.test(sha ?? '')) throw new Error('Exact release SHA requir
 
 if (command === 'prepare') {
   const files = {
-    '/feedback': 'index.html', ...(commercialEntriesEnabled ? { '/plans': 'index.html', '/pricing': 'index.html' } : {}), '/login': 'index.html', '/register': 'index.html', '/contact': 'index.html', '/legal/terms': 'index.html', '/legal/privacy': 'index.html', '/legal/refunds': 'index.html', '/checkout/result': 'index.html',
+    '/feedback': 'index.html', '/login': 'index.html', '/register': 'index.html', '/contact': 'index.html', '/legal/terms': 'index.html', '/legal/privacy': 'index.html', '/legal/refunds': 'index.html', '/store/themes': 'index.html',
     '/legal/current/terms.zh-CN.md': 'legal/current/terms.zh-CN.md', '/legal/current/terms.en.md': 'legal/current/terms.en.md',
     '/legal/current/privacy.zh-CN.md': 'legal/current/privacy.zh-CN.md', '/legal/current/privacy.en.md': 'legal/current/privacy.en.md',
     '/legal/current/refunds.zh-CN.md': 'legal/current/refunds.zh-CN.md',
     '/legal/current/refunds.en.md': 'legal/current/refunds.en.md'
   };
   const assets = (await readdir('dist/assets')).filter(name => /^(Account|PublicPlans|SubscriptionPricing|LegalDocs|CheckoutResult|Login|Register|Contact|index)-.*\.(js|css)$/.test(name));
-  assert.ok(assets.some(name => /^PublicPlans-.*\.js$/.test(name)), 'Missing public pricing bundle');
-  assert.ok(assets.some(name => /^CheckoutResult-.*\.js$/.test(name)), 'Missing checkout return bundle');
-  assert.ok(assets.some(name => /^SubscriptionPricing-.*\.js$/.test(name)), 'Missing subscription pricing bundle');
   assert.ok(assets.some(name => /^Login-.*\.js$/.test(name)), 'Missing login bundle');
   assert.ok(assets.some(name => /^Account-.*\.js$/.test(name)), 'Missing account subscription management bundle');
   for (const name of assets) files[`/assets/${name}`] = `assets/${name}`;
@@ -52,14 +48,15 @@ if (command === 'prepare') {
         }
         assert.equal(digest(actual), hash, `${path}: published bytes differ`);
       }
-      if (!commercialEntriesEnabled) {
-        for (const url of [origin + '/plans', origin + '/pricing', origin + '/store', origin + '/publisher',
-          'https://dev.consol.pcln.top/', 'https://creator.consol.pcln.top/']) {
-          const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
-          assert.equal(response.status, 302, url);
-          assert.equal(response.headers.get('location'), origin + '/download', url);
-        }
+      for (const [url, target] of [[origin + '/plans', origin + '/store'], [origin + '/pricing', origin + '/store'],
+        [origin + '/checkout/result', origin + '/store'], ['https://dev.consol.pcln.top/', 'https://dev.consol.pcln.top/publisher/plugins'],
+        ['https://creator.consol.pcln.top/', 'https://creator.consol.pcln.top/publisher/themes']]) {
+        const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+        assert.equal(response.status, 302, url);
+        assert.equal(response.headers.get('location'), target, url);
       }
+      const billing = await fetch(origin + '/api/v1/billing/waffo/status', { signal: AbortSignal.timeout(15000) });
+      assert.equal(billing.status, 410);
       lastError = undefined;
       break;
     } catch (error) {

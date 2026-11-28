@@ -39,7 +39,6 @@ const navigation = [
   { path: '/manage/project-info', label: '项目信息审核', icon: 'document' },
   { path: '/manage/store', label: '商店审核', icon: 'shield-tick' },
   { path: '/manage/store/security', label: '制品安全审核', icon: 'shield-tick' },
-  { path: '/manage/store/finance', label: '财务申请审核', icon: 'document' },
   { path: '/manage/tickets', label: '支持工单', icon: 'messages-bubbles' },
   { path: '/manage/applications', label: '资格审批', icon: 'shield-tick' },
   { path: '/manage/community', label: '公告与问卷', icon: 'chart' },

@@ -9,7 +9,7 @@
     </div>
     <nav :aria-label="t('site.footer.navigation')">
       <router-link to="/download">{{ t("market.header.download") }}</router-link>
-      <router-link v-if="commercialEntriesEnabled" to="/market">{{ t("market.header.plugins") }}</router-link>
+      <router-link to="/market">{{ t("market.header.plugins") }}</router-link>
       <a href="https://docs.pcln.top/" target="_blank" rel="noreferrer">{{ t("market.header.docs") }}</a>
       <a :href="SOURCE_GITHUB" target="_blank" rel="noreferrer">GitHub</a>
     </nav>
@@ -18,7 +18,6 @@
 </template>
 
 <script setup lang="ts">
-import { commercialEntriesEnabled } from '@/config/commercialAvailability';
 import { SOURCE_GITHUB } from '@/utils/releaseRepository';
 import BrandIcon from '@/components/BrandIcon.vue';
 import { useI18n } from "vue-i18n";

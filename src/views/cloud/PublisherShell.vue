@@ -32,7 +32,6 @@ const overview = computed(() => base.value + '?view=overview');
 const navigation = computed(() => [
   {path:overview.value,label:'工作概览',icon:'dashboard'},
   ...(creator.value ? [{path:'/publisher/themes',label:'主题项目',icon:'folder'}] : [{path:'/publisher/plugins',label:'插件项目',icon:'folder'},{path:'/publisher/sidecars',label:'Sidecar 项目',icon:'folder'}]),
-  {path:base.value+'?view=finance',label:'商店订单收入与提现',icon:'document'}
 ]);
 function selected(path: string) { const [pathname, query] = path.split('?'); return (route.path === pathname || (!query && route.path.startsWith(pathname + '/'))) && (route.query.view || '') === (new URLSearchParams(query).get('view') || ''); }
 const currentTitle = computed(() => navigation.value.find(item => selected(item.path))?.label || title.value);

@@ -1,4 +1,4 @@
-import { commercialEntriesEnabled, isCommercialPage } from '@/config/commercialAvailability';
+import { isPaidPage } from '@/config/commercialAvailability';
 import { createRouter, createWebHistory } from 'vue-router';
 import { startProgress, doneProgress } from '@/utils/progressBar';
 import CloudShell from '@/views/cloud/CloudShell.vue';
@@ -17,7 +17,6 @@ const router = createRouter({
       { path: 'resources', component: () => import('@/views/manage/Resources.vue'), meta: { title: '资源目录' } },
       { path: 'project-info', component: () => import('@/views/manage/ProjectInfoReview.vue'), meta: { title: '项目信息审核' } },
       { path: 'store', component: () => import('@/views/manage/StoreModeration.vue'), meta: { title: '商店审核' } },
-      { path: 'store/finance', component: () => import('@/views/manage/StoreFinance.vue'), meta: { title: '财务申请审核' } },
       { path: 'store/security', component: () => import('@/views/manage/StoreSecurity.vue'), meta: { title: '制品安全审核' } },
       { path: 'tickets', component: () => import('@/views/manage/Tickets.vue'), meta: { title: '支持工单' } },
       { path: 'applications', component: () => import('@/views/manage/Applications.vue'), meta: { title: '资格审批' } },
@@ -50,12 +49,8 @@ const router = createRouter({
       { path: 'account', component: () => import('@/views/cloud/Account.vue') },
       { path: 'account/delete', redirect: '/account?section=delete' },
       { path: 'docs', component: () => import('@/views/cloud/Documentation.vue') },
-      { path: 'plans', component: () => import('@/views/cloud/PublicPlans.vue') },
-      { path: 'pricing', component: () => import('@/views/cloud/SubscriptionPricing.vue') },
-      { path: 'checkout/result', component: () => import('@/views/cloud/CheckoutResult.vue') },
       { path: 'contact', component: () => import('@/views/cloud/Contact.vue') },
       { path: 'feedback', component: () => import('@/views/cloud/Feedback.vue') },
-      { path: 'welcome', component: () => import('@/views/cloud/Welcome.vue') },
       { path: 'legal', component: () => import('@/views/cloud/LegalDocs.vue') },
       { path: 'legal/:doc', component: () => import('@/views/cloud/LegalDocs.vue') },
       { path: 'console', redirect: '/account' },
@@ -80,7 +75,7 @@ const router = createRouter({
 });
 // 统一的页面标题体系：<页面名> · NexaMC；主页使用完整品牌标题。
 // 带 applyPageSeo 的页面（主页/下载/更新日志/登录/注册）会在挂载时用各自的 SEO 标题覆写。
-const ROUTE_TITLES: Record<string, string> = { '/login': '登录', '/register': '创建账户', '/account': '账户', '/store': '商店', '/download': '下载', '/changelog': '更新日志', '/plans': '套餐价格', '/pricing': 'Cloud+ 订阅', '/contact': '联系我们', '/docs': '文档', '/welcome': '欢迎' };
+const ROUTE_TITLES: Record<string, string> = { '/login': '登录', '/register': '创建账户', '/account': '账户', '/store': '商店', '/download': '下载', '/changelog': '更新日志', '/contact': '联系我们', '/docs': '文档', '/welcome': '欢迎' };
 function titleFor(path: string): string {
   if (path === '/manage' || path.startsWith('/manage/')) return ui('{0} · NexaMC 管理后台', [ui(router.currentRoute.value.meta.title || '网站管理')]);
   if (path === '/') return 'NexaMC — 一个更省心的 Minecraft 启动器';
@@ -93,12 +88,15 @@ function titleFor(path: string): string {
 }
 router.beforeEach(to => {
   startProgress();
-  if (!commercialEntriesEnabled && isCommercialPage(to.path)) return { path: '/download', replace: true };
-
+  if (isPaidPage(to.path)) return { path: '/store', replace: true };
+  if (to.path.startsWith('/publisher/') && (to.query.view === 'finance' || to.query.tab === 'monetization')) {
+    const { view, tab, ...query } = to.query;
+    return { path: to.path, query: { ...query, ...(view && view !== 'finance' ? { view } : {}), ...(tab && tab !== 'monetization' ? { tab } : {}) }, replace: true };
+  }
   if (window.location.hostname === 'accounts.pcln.top' && to.path === '/') return '/people';
   if (window.location.hostname === 'manage.pcln.top' && to.path === '/') return '/manage';
-  if (commercialEntriesEnabled && window.location.hostname === 'dev.consol.pcln.top' && to.path === '/') return '/publisher/plugins?view=overview';
-  if (commercialEntriesEnabled && window.location.hostname === 'creator.consol.pcln.top' && to.path === '/') return '/publisher/themes?view=overview';
+  if (window.location.hostname === 'dev.consol.pcln.top' && to.path === '/') return '/publisher/plugins?view=overview';
+  if (window.location.hostname === 'creator.consol.pcln.top' && to.path === '/') return '/publisher/themes?view=overview';
 });
 router.afterEach(() => { doneProgress(); });
 router.onError(() => { doneProgress(); });

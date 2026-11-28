@@ -15,11 +15,8 @@
             <span class="profile-avatar" aria-hidden="true">{{ Array.from(data.profile.name)[0]?.toUpperCase() }}</span>
             <div class="profile-heading-content">
               <p class="eyebrow">{{ $ui('用户主页') }}</p><h1>{{ data.profile.name }}</h1>
-              <div v-if="roleLabels.length || data.profile.membership" class="profile-labels">
+              <div v-if="roleLabels.length" class="profile-labels">
                 <span v-for="label in roleLabels" :key="label" class="profile-label">{{ $ui(label) }}</span>
-                <span v-if="data.profile.membership" class="profile-label profile-subscription" :aria-label="$ui('订阅等级')">
-                  {{ data.profile.membership.name }}<small v-if="data.profile.membership.trial"> · {{ $ui('试用') }}</small>
-                </span>
               </div>
             </div>
           </div>
@@ -37,7 +34,7 @@
           </div>
           <p v-else class="store-muted">{{ $ui('暂无铭牌。') }}</p>
         </section>
-        <section v-for="group in commercialEntriesEnabled ? projectGroups : []" :key="group.title" class="work-panel">
+        <section v-for="group in projectGroups" :key="group.title" class="work-panel">
           <h2>{{ $ui(group.title) }}</h2>
           <p v-if="!group.projects.length" class="store-muted">{{ $ui('暂无公开作品。') }}</p>
           <a v-for="project in group.projects" :key="project.id" class="store-content-row" :href="'https://pcln.top'+storePath(project.kind,project.id)">
@@ -48,7 +45,7 @@
           <h2>{{ $ui('最近的公开评论') }}</h2>
           <p v-if="!data.comments.length" class="store-muted">{{ $ui('暂无评论。') }}</p>
           <article v-for="comment in data.comments" :key="comment.id" class="profile-comment">
-            <a v-if="commercialEntriesEnabled" :href="'https://pcln.top'+storePath(comment.kind,comment.item_id)">{{ comment.project_name }}</a><span v-else>{{ comment.project_name }}</span>
+            <a :href="'https://pcln.top'+storePath(comment.kind,comment.item_id)">{{ comment.project_name }}</a>
             <p>{{ Array.from(comment.body).slice(0,200).join('') }}{{ Array.from(comment.body).length>200?'…':'' }}</p>
             <small>{{ new Date(comment.created_at).toLocaleDateString($locale) }}</small>
           </article>
@@ -58,7 +55,6 @@
   </div>
 </template>
 <script setup lang="ts">
-import { commercialEntriesEnabled } from '@/config/commercialAvailability';
 import {computed,ref,watch,onBeforeUnmount} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
 import {store,storePath} from '@/api/store';

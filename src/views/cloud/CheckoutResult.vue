@@ -17,12 +17,12 @@
           <p>{{ uiLocale.startsWith('en') ? 'Actual payment' : '实际支付' }}：<strong>{{ payment.currency }} {{ payment.amount }}</strong> · {{ new Date(payment.paidAt).toLocaleDateString(uiLocale) }}</p>
         </div>
         <p v-if="paymentErrors[order.intentId]" class="pricing-note">{{ uiLocale.startsWith('en') ? 'Actual payment details are temporarily unavailable. Check the billing portal.' : '暂时无法读取实付金额，请到客户门户查看。' }}</p>
-        <p v-if="commercialEntriesEnabled && order.canResume">{{ actions.unpaid }}</p>
+        <p v-if="order.canResume">{{ actions.unpaid }}</p>
         <p v-else-if="order.status === 'pending'">{{ copy.pending }}</p>
         <p v-else-if="order.status === 'confirmed'">{{ copy.confirmed }}</p>
         <p v-else>{{ copy.inactive }}</p>
         <div v-if="scope.mode === 'prod'" class="actions">
-          <button v-if="commercialEntriesEnabled && order.canResume" class="primary-button" :disabled="busy || !!acting" @click="act(order.intentId, 'resume')">{{ actions.resume }}</button>
+          <button v-if="order.canResume" class="primary-button" :disabled="busy || !!acting" @click="act(order.intentId, 'resume')">{{ actions.resume }}</button>
           <button v-if="order.canCancel" class="secondary-button" :disabled="busy || !!acting" @click="act(order.intentId, 'cancel')">{{ actions.cancel }}</button>
         </div>
       </article>
@@ -30,11 +30,10 @@
       <button v-if="scope.mode === 'prod' && orders.length" class="secondary-button" :disabled="busy || !!acting" @click="act('', 'portal')">{{ actions.portal }}</button>
       <button v-if="state !== 'invalid'" class="secondary-button" type="button" :disabled="busy" @click="reload">{{ busy ? copy.loading : copy.refresh }}</button>
     </div>
-    <div class="actions result-actions"><router-link v-if="commercialEntriesEnabled" class="primary-button" to="/pricing">{{ copy.plans }}</router-link><router-link class="secondary-button" to="/account?section=wallet">{{ copy.account }}</router-link></div>
+    <div class="actions result-actions"><router-link class="primary-button" to="/pricing">{{ copy.plans }}</router-link><router-link class="secondary-button" to="/account?section=wallet">{{ copy.account }}</router-link></div>
   </section>
 </template>
 <script setup lang="ts">
-import { commercialEntriesEnabled } from '@/config/commercialAvailability';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { request, platform, ApiError, SESSION_EVENT } from '@/api/platform';

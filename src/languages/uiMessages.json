@@ -2134,5 +2134,11 @@
   "订阅等级": "Subscription tier",
   "试用": "Trial",
   "等级": "Level",
-  "点击评论中的用户名可查看公开主页。": "Select a username in comments to view their public profile."
+  "点击评论中的用户名可查看公开主页。": "Select a username in comments to view their public profile.",
+  "创建草稿后，可在项目管理中完善介绍、提交版本。": "After creating a draft, add project details and submit releases in the project console.",
+  "插件附加内容可由用户免费领取。": "Users can claim plugin add-ons for free.",
+  "当前不可领取": "Unavailable to claim",
+  "附加内容": "Add-ons",
+  "已领取": "Claimed",
+  "附加内容已创建。": "Add-on created."
 }
