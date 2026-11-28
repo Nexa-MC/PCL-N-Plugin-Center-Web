@@ -1,3 +1,4 @@
+import { commercialEntriesEnabled, isCommercialPage } from '@/config/commercialAvailability';
 import { createRouter, createWebHistory } from 'vue-router';
 import { startProgress, doneProgress } from '@/utils/progressBar';
 import CloudShell from '@/views/cloud/CloudShell.vue';
@@ -92,10 +93,12 @@ function titleFor(path: string): string {
 }
 router.beforeEach(to => {
   startProgress();
+  if (!commercialEntriesEnabled && isCommercialPage(to.path)) return { path: '/download', replace: true };
+
   if (window.location.hostname === 'accounts.pcln.top' && to.path === '/') return '/people';
   if (window.location.hostname === 'manage.pcln.top' && to.path === '/') return '/manage';
-  if (window.location.hostname === 'dev.consol.pcln.top' && to.path === '/') return '/publisher/plugins?view=overview';
-  if (window.location.hostname === 'creator.consol.pcln.top' && to.path === '/') return '/publisher/themes?view=overview';
+  if (commercialEntriesEnabled && window.location.hostname === 'dev.consol.pcln.top' && to.path === '/') return '/publisher/plugins?view=overview';
+  if (commercialEntriesEnabled && window.location.hostname === 'creator.consol.pcln.top' && to.path === '/') return '/publisher/themes?view=overview';
 });
 router.afterEach(() => { doneProgress(); });
 router.onError(() => { doneProgress(); });

@@ -5,7 +5,7 @@ import ts from 'typescript';
 const root = new URL('../', import.meta.url);
 
 test('publisher hosts preserve the exact requested spelling and private response boundaries', async () => {
-  const source = (await readFile(new URL('worker/index.mjs', root), 'utf8')).replace("import { fetchReleaseCatalogs } from '../src/utils/releaseCatalog.ts';", 'const fetchReleaseCatalogs = async () => [];');
+  const source = (await readFile(new URL('worker/index.mjs', root), 'utf8')).replace("import { fetchReleaseCatalogs } from '../src/utils/releaseCatalog.ts';", 'const fetchReleaseCatalogs = async () => [];').replace("import { commercialEntriesEnabled, isCommercialPage } from '../src/config/commercialAvailability.ts';", 'const commercialEntriesEnabled = true; const isCommercialPage = () => false;');
   const { default: worker } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   for (const [host, landing] of [['dev.consol.pcln.top', '/publisher/plugins'], ['creator.consol.pcln.top', '/publisher/themes']]) {
     const response = await worker.fetch(new Request('https://' + host + '/'), {});

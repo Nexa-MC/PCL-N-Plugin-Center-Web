@@ -37,7 +37,7 @@
           </div>
           <p v-else class="store-muted">{{ $ui('暂无铭牌。') }}</p>
         </section>
-        <section v-for="group in projectGroups" :key="group.title" class="work-panel">
+        <section v-for="group in commercialEntriesEnabled ? projectGroups : []" :key="group.title" class="work-panel">
           <h2>{{ $ui(group.title) }}</h2>
           <p v-if="!group.projects.length" class="store-muted">{{ $ui('暂无公开作品。') }}</p>
           <a v-for="project in group.projects" :key="project.id" class="store-content-row" :href="'https://pcln.top'+storePath(project.kind,project.id)">
@@ -48,7 +48,7 @@
           <h2>{{ $ui('最近的公开评论') }}</h2>
           <p v-if="!data.comments.length" class="store-muted">{{ $ui('暂无评论。') }}</p>
           <article v-for="comment in data.comments" :key="comment.id" class="profile-comment">
-            <a :href="'https://pcln.top'+storePath(comment.kind,comment.item_id)">{{ comment.project_name }}</a>
+            <a v-if="commercialEntriesEnabled" :href="'https://pcln.top'+storePath(comment.kind,comment.item_id)">{{ comment.project_name }}</a><span v-else>{{ comment.project_name }}</span>
             <p>{{ Array.from(comment.body).slice(0,200).join('') }}{{ Array.from(comment.body).length>200?'…':'' }}</p>
             <small>{{ new Date(comment.created_at).toLocaleDateString($locale) }}</small>
           </article>
@@ -58,6 +58,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import { commercialEntriesEnabled } from '@/config/commercialAvailability';
 import {computed,ref,watch,onBeforeUnmount} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
 import {store,storePath} from '@/api/store';

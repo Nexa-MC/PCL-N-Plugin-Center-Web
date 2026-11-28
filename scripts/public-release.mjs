@@ -1,3 +1,4 @@
+import { commercialEntriesEnabled } from '../src/config/commercialAvailability.ts';
 import { canonicalPublicHtml } from './public-response.mjs';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, readdir, appendFile } from 'node:fs/promises';
@@ -10,7 +11,7 @@ if (!/^[a-f0-9]{40}$/.test(sha ?? '')) throw new Error('Exact release SHA requir
 
 if (command === 'prepare') {
   const files = {
-    '/feedback': 'index.html', '/plans': 'index.html', '/pricing': 'index.html', '/login': 'index.html', '/register': 'index.html', '/contact': 'index.html', '/legal/terms': 'index.html', '/legal/privacy': 'index.html', '/legal/refunds': 'index.html', '/checkout/result': 'index.html',
+    '/feedback': 'index.html', ...(commercialEntriesEnabled ? { '/plans': 'index.html', '/pricing': 'index.html' } : {}), '/login': 'index.html', '/register': 'index.html', '/contact': 'index.html', '/legal/terms': 'index.html', '/legal/privacy': 'index.html', '/legal/refunds': 'index.html', '/checkout/result': 'index.html',
     '/legal/current/terms.zh-CN.md': 'legal/current/terms.zh-CN.md', '/legal/current/terms.en.md': 'legal/current/terms.en.md',
     '/legal/current/privacy.zh-CN.md': 'legal/current/privacy.zh-CN.md', '/legal/current/privacy.en.md': 'legal/current/privacy.en.md',
     '/legal/current/refunds.zh-CN.md': 'legal/current/refunds.zh-CN.md',
@@ -44,12 +45,20 @@ if (command === 'prepare') {
       assert.deepEqual(JSON.parse((await get('/public-release.json')).toString()), expected, 'Published commit differs');
       for (const [path, hash] of Object.entries(expected.hashes)) {
         const received = await get(path);
-        const actual = expected.hashes[path] === expected.hashes['/plans'] ? canonicalPublicHtml(received) : received;
+        const actual = expected.hashes[path] === expected.hashes['/login'] ? canonicalPublicHtml(received) : received;
         if (digest(actual) !== hash) {
           await writeFile('public-verification-failure.html', received);
           console.error(JSON.stringify({path,bytes:actual.length,scripts:[...actual.toString().matchAll(/<script[^>]*src=["']([^"']+)/g)].map(match=>match[1].slice(0,512))}));
         }
         assert.equal(digest(actual), hash, `${path}: published bytes differ`);
+      }
+      if (!commercialEntriesEnabled) {
+        for (const url of [origin + '/plans', origin + '/pricing', origin + '/store', origin + '/publisher',
+          'https://dev.consol.pcln.top/', 'https://creator.consol.pcln.top/']) {
+          const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+          assert.equal(response.status, 302, url);
+          assert.equal(response.headers.get('location'), origin + '/download', url);
+        }
       }
       lastError = undefined;
       break;
@@ -65,7 +74,7 @@ if (command === 'prepare') {
       `Deployment completed for ${sha}, but online verification failed:\n\n\`\`\`text\n${lastError.message}\n\`\`\`\n`);
     throw lastError;
   }
-  const receipt = `Published and verified ${sha}\n${origin}/plans\n${origin}/legal/refunds\nRefund documents and page bundles match the release SHA-256 manifest.\n`;
+  const receipt = `Published and verified ${sha}\n${origin}/legal/refunds\nRefund documents and page bundles match the release SHA-256 manifest.\n`;
   console.log(receipt);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, receipt);
 } else throw new Error('Expected prepare or verify');

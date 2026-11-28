@@ -1,3 +1,4 @@
+import { commercialEntriesEnabled, isCommercialPage } from '../src/config/commercialAvailability.ts';
 // Web has no business tables or authentication implementation. Bindings target separately deployed projects.
 import { fetchReleaseCatalogs } from '../src/utils/releaseCatalog.ts';
 
@@ -38,6 +39,8 @@ export default {
         return new Response(null, { status: 308, headers: { location: url.href, 'cache-control': 'public, max-age=300' } });
       }
       const publisherLanding = { 'dev.consol.pcln.top': '/publisher/plugins', 'creator.consol.pcln.top': '/publisher/themes' }[url.hostname];
+      if (!commercialEntriesEnabled && (isCommercialPage(path) || (publisherLanding && path === '/')))
+        return new Response(null, { status: 302, headers: { location: 'https://pcln.top/download', 'cache-control': 'no-store' } });
       if (publisherLanding && path === '/') return new Response(null, { status: 302, headers: { location: new URL(publisherLanding, url).href, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } });
       if (path.startsWith('/webhooks/wp_wh/')) {
         const scope = path === '/webhooks/wp_wh/live' ? 'live' : 'test';

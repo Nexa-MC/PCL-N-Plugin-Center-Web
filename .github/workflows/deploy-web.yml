@@ -9,6 +9,7 @@ on:
       - src/views/site/**
       - src/config/publicPricing.ts
       - src/config/pricing.ts
+      - src/config/commercialAvailability.ts
       - src/utils/checkoutResult.ts
       - src/utils/subscriptionPlan.ts
       - src/utils/waffoCheckout.ts

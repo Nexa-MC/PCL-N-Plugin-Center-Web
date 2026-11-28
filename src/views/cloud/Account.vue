@@ -27,7 +27,7 @@
 
       <template v-if="section === 'overview'">
         <section class="work-panel"><div class="overview-hero"><span class="overview-avatar" aria-hidden="true">{{ (session.name || 'N')[0].toUpperCase() }}</span><div><p class="eyebrow">{{ $ui('账户概览') }}</p><h1>{{ session.name }}</h1><p class="overview-mail">{{ session.email || $ui("第三方身份账户") }}</p></div></div><div class="account-shortcuts"><router-link v-for="item in shortcuts" :key="item.key" :to="sectionLink(item.key)"><span class="account-nav-icon" aria-hidden="true"><KoiIcon :name="item.icon" /></span><span><strong>{{ $ui(item.label) }}</strong><small>{{ $ui(item.description) }}</small></span></router-link></div></section>
-        <section v-if="session.developer || session.trustedDeveloper || session.creator || session.staff" class="work-panel"><h2>{{ $ui('工作空间') }}</h2><div class="actions"><a v-if="session.developer || session.trustedDeveloper" class="primary-button" href="https://dev.consol.pcln.top/">{{ $ui('开发者控制台') }} ↗</a><a v-if="session.creator" class="primary-button" href="https://creator.consol.pcln.top/">{{ $ui('创作者控制台') }} ↗</a><a v-if="session.staff" class="secondary-button" href="https://manage.pcln.top/">{{ $ui('网站管理') }} ↗</a></div></section>
+        <section v-if="session.staff || (commercialEntriesEnabled && (session.developer || session.trustedDeveloper || session.creator))" class="work-panel"><h2>{{ $ui('工作空间') }}</h2><div class="actions"><a v-if="commercialEntriesEnabled && (session.developer || session.trustedDeveloper)" class="primary-button" href="https://dev.consol.pcln.top/">{{ $ui('开发者控制台') }} ↗</a><a v-if="commercialEntriesEnabled && session.creator" class="primary-button" href="https://creator.consol.pcln.top/">{{ $ui('创作者控制台') }} ↗</a><a v-if="session.staff" class="secondary-button" href="https://manage.pcln.top/">{{ $ui('网站管理') }} ↗</a></div></section>
         <AccountProgress :progression="progression" :busy="levelBusy" :error="levelError" @refresh="loadProgression" @select="selectDisplay" />
       </template>
 
@@ -117,15 +117,15 @@
       <template v-else-if="section === 'wallet'">
         <section class="work-panel">
           <h2>{{ $ui('钱包与订阅') }}</h2>
-          <div class="billing-toggle wallet-options" role="group" :aria-label="$ui('钱包选项')">
+          <div v-if="commercialEntriesEnabled" class="billing-toggle wallet-options" role="group" :aria-label="$ui('钱包选项')">
             <button type="button" :class="{ active: walletView === 'subscription' }" :aria-pressed="walletView === 'subscription'" @click="walletView = 'subscription'">{{ $ui('订阅服务') }}</button>
             <button type="button" :class="{ active: walletView === 'tokens' }" :aria-pressed="walletView === 'tokens'" @click="walletView = 'tokens'">{{ $ui('N代币') }}</button>
           </div>
-          <template v-if="walletView === 'subscription'">
+          <template v-if="!commercialEntriesEnabled || walletView === 'subscription'">
             <div class="profile-row"><span>{{ $ui('当前会员等级') }}</span><strong>{{ $ui(entitlements?.membership.name || (portalError ? '读取失败' : '正在读取…')) }}</strong></div>
             <div v-if="entitlements?.cloudPlus" class="profile-row"><span>{{ $ui('订阅状态') }}</span><strong>{{ entitlements.membership.status === 'trialing' ? $ui('试用中') : $ui('已激活') }}{{ entitlements.membership.billingCycle === 'year' ? $ui(' · 年付') : entitlements.membership.billingCycle === 'month' ? $ui(' · 月付') : '' }}</strong></div>
             <p v-if="entitlements?.subscriptions.some(s => s.scheduled_change_action)" class="hint">{{ $ui('订阅变更将在当前计费周期结束时生效。') }}</p>
-            <div class="actions"><router-link class="primary-button" to="/pricing">{{ $ui('查看套餐与价格') }}</router-link><button class="secondary-button" :disabled="busy || !billingAvailability?.portalEnabled" @click="openPortal()">{{ $ui('管理订阅') }}</button></div>
+            <div class="actions"><router-link v-if="commercialEntriesEnabled" class="primary-button" to="/pricing">{{ $ui('查看套餐与价格') }}</router-link><button class="secondary-button" :disabled="busy || !billingAvailability?.portalEnabled" @click="openPortal()">{{ $ui('管理订阅') }}</button></div>
             <p v-if="portalError" class="form-error" role="alert">{{ $ui(portalError) }}</p>
             <p v-if="billingAvailability?.portalEnabled" class="login-fine">{{ $ui('支付方式、取消与发票在 Waffo 客户门户管理。') }}<router-link to="/legal/refunds">{{ $ui('退款政策') }}</router-link></p>
             <p v-else-if="billingAvailability?.portalEnabled === false" class="login-fine">{{ $ui('当前账户尚无可管理的 Waffo 订阅。') }}<router-link to="/legal/refunds">{{ $ui('退款政策') }}</router-link></p>
@@ -146,10 +146,10 @@
       </template>
 
       <template v-else-if="section === 'developer'">
-        <PublisherContentSummary v-if="session.developer || session.trustedDeveloper" kind="plugin">
+        <PublisherContentSummary v-if="commercialEntriesEnabled && (session.developer || session.trustedDeveloper)" kind="plugin">
           <DeveloperApplication v-if="!session.trustedDeveloper" key="trusted" kind="trusted_developer" embedded :initial-error="statusMessage(route.query.oauth_error)" @granted="refreshRoles" />
         </PublisherContentSummary>
-        <DeveloperApplication v-else key="developer" kind="developer" :initial-error="statusMessage(route.query.oauth_error)" @granted="refreshRoles" />
+        <DeveloperApplication v-else-if="!session.trustedDeveloper" :key="session.developer ? 'trusted' : 'developer'" :kind="session.developer ? 'trusted_developer' : 'developer'" :initial-error="statusMessage(route.query.oauth_error)" @granted="refreshRoles" />
       </template>
 
       <template v-else-if="section === 'website'">
@@ -221,6 +221,7 @@
   <p v-else class="empty-state" role="status">{{ $ui("正在前往登录页…") }}</p>
 </template>
 <script setup lang="ts">
+import { commercialEntriesEnabled } from '@/config/commercialAvailability';
 import { ui, uiLocale } from '@/languages/localize';
 import DeletionFinanceConfirmation from '@/components/DeletionFinanceConfirmation.vue';
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
@@ -259,7 +260,7 @@ const navigationGroups: { label: string; items: AccountNavItem[] }[] = [
     { key: 'privacy', label: '隐私与数据', icon: 'lock-circle' }
   ] },
   { label: '服务与支持', items: [
-    { key: 'wallet', label: '钱包与订阅', icon: 'card' },
+    { key: 'wallet', label: commercialEntriesEnabled ? '钱包与订阅' : '订阅管理', icon: 'card' },
     { key: 'tickets', label: '支持工单', icon: 'conversation-box' }
   ] },
   { label: '创作与开发', items: [
@@ -269,14 +270,14 @@ const navigationGroups: { label: string; items: AccountNavItem[] }[] = [
   { label: '管理', items: [{ key: 'website', label: '网站管理', icon: 'setting', staffOnly: true }] }
 ];
 const navItems = navigationGroups.flatMap(group => group.items);
-const validSections = ['overview', ...navItems.map(item => item.key), 'delete'];
+const validSections = ['overview', ...navItems.filter(item => commercialEntriesEnabled || item.key !== 'creator').map(item => item.key), 'delete'];
 const section = computed(() => typeof route.query.section === 'string' && validSections.includes(route.query.section) ? route.query.section : 'overview');
 const selectedSection = computed(() => section.value === 'delete' ? 'privacy' : section.value);
-const navGroups = computed(() => navigationGroups.map(group => ({ ...group, items: group.items.filter(item => !item.staffOnly || session.value?.staff || section.value === item.key) })).filter(group => group.items.length));
+const navGroups = computed(() => navigationGroups.map(group => ({ ...group, items: group.items.filter(item => (commercialEntriesEnabled || item.key !== 'creator') && (!item.staffOnly || session.value?.staff || section.value === item.key)) })).filter(group => group.items.length));
 const shortcuts = [
   { key: 'profile', label: '个人资料', icon: 'personal-card', description: '账户名、用户 ID 与邮箱' },
   { key: 'security', label: '登录与安全', icon: 'shield-tick', description: '登录账号、密码与两步验证' },
-  { key: 'wallet', label: '钱包与订阅', icon: 'card', description: '订阅套餐、账单与 N 代币' },
+  { key: 'wallet', label: commercialEntriesEnabled ? '钱包与订阅' : '订阅管理', icon: 'card', description: commercialEntriesEnabled ? '订阅套餐、账单与 N 代币' : '已有订阅与账单' },
   { key: 'tickets', label: '支持工单', icon: 'conversation-box', description: '提交问题与查看处理进度' }
 ];
 function sectionLink(key: string) { return { path: '/account', query: key === 'overview' ? {} : { section: key } }; }
