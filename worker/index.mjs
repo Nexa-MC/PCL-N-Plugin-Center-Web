@@ -98,6 +98,13 @@ export default {
       if (path === '/api/v1/github/releases') return await githubReleases();
       if (isPaidApi(path)) return Response.json({ type: 'about:blank', status: 410, title: 'Gone', detail: '付费功能已下线' },
         { status: 410, headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store' } });
+      // 好友、在线状态、聊天与联机房间由独立的 nexa-online Worker 提供（含 WebSocket）。
+      if (path === '/api/v1/online' || path.startsWith('/api/v1/online/')) {
+        if (!env.ONLINE) return Response.json({ type: 'about:blank', status: 503, title: 'Service Unavailable', detail: '在线服务尚未开放' }, { status: 503, headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store' } });
+        const headers = new Headers(request.headers);
+        headers.delete('x-nexa-gateway-token'); headers.delete('x-nexa-client-certificate');
+        return await env.ONLINE.fetch(new Request(request, { headers }));
+      }
       if (path.startsWith('/api/')) {
         const headers = new Headers(request.headers);
         headers.delete('x-nexa-gateway-token'); headers.delete('x-nexa-client-certificate');
