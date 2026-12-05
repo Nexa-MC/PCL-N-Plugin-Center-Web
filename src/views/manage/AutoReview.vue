@@ -29,10 +29,18 @@ const outcomeLabel = { approved: '自动通过', rejected: '自动驳回', manua
 const termLabel = { blocked: '禁用词', reserved: '保留名称', signal: '人工关键词' } as const;
 const rows = ref<AutoReviewCheck[]>([]), terms = ref<ReviewTerm[]>([]), filter = ref<AutoReviewFilter>('spot'), offset = ref(0), total = ref(0);
 const loading = ref(false), busy = ref(''), error = ref(''), message = ref(''), notes = reactive<Record<string, string>>({}), termKind = ref<ReviewTerm['kind']>('blocked'), termText = ref('');
-let active = true;
+let active = true, pending = false;
 async function load() {
-  if (loading.value) return; loading.value = true; error.value = '';
-  try { const [page, list] = await Promise.all([store.autoChecks(filter.value, offset.value), store.reviewTerms()]); if (active) { rows.value = page.data; total.value = page.pagination.total; terms.value = list.data; } }
+  // A filter or page change during a request reloads once with the latest selection.
+  if (loading.value) { pending = true; return; }
+  loading.value = true; error.value = '';
+  try {
+    do {
+      pending = false;
+      const [page, list] = await Promise.all([store.autoChecks(filter.value, offset.value), store.reviewTerms()]);
+      if (active && !pending) { rows.value = page.data; total.value = page.pagination.total; terms.value = list.data; }
+    } while (active && pending);
+  }
   catch (e) { if (active) error.value = e instanceof Error ? e.message : '暂时无法读取自动审核记录'; }
   finally { if (active) loading.value = false; }
 }
