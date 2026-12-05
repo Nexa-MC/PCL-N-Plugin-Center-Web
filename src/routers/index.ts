@@ -16,6 +16,7 @@ const router = createRouter({
       { path: 'users', component: () => import('@/views/manage/Users.vue'), meta: { title: '用户管理' } },
       { path: 'resources', component: () => import('@/views/manage/Resources.vue'), meta: { title: '资源目录' } },
       { path: 'project-info', component: () => import('@/views/manage/ProjectInfoReview.vue'), meta: { title: '项目信息审核' } },
+      { path: 'auto-review', component: () => import('@/views/manage/AutoReview.vue'), meta: { title: '自动审核' } },
       { path: 'store', component: () => import('@/views/manage/StoreModeration.vue'), meta: { title: '商店审核' } },
       { path: 'store/security', component: () => import('@/views/manage/StoreSecurity.vue'), meta: { title: '制品安全审核' } },
       { path: 'tickets', component: () => import('@/views/manage/Tickets.vue'), meta: { title: '支持工单' } },

@@ -2,8 +2,11 @@ import { ApiError, isTestSession, request, requestBlob, type Page } from './plat
 import { ntokenWallet } from './wallet';
 export type StoreKind = 'plugin' | 'theme';
 export interface ProjectMedia {id:string;kind:'cover'|'gallery'|'video';filename:string;mime:string;byte_size:number}
-export interface ProjectInfoStatus {id:string;state:'pending'|'approved'|'rejected'|'superseded';note:string|null}
-export interface ProjectInfoCase {id:string;item_id:string;author_id:string;publisher_name:string;kind:StoreKind;revision:number;created_at:string;payload:{name:string;summary:string;description:string;media:ProjectMedia[]}}
+export interface ProjectInfoStatus {id:string;state:'pending'|'approved'|'rejected'|'superseded';note:string|null;automatic?:boolean;manualRequested?:boolean}
+export interface ProjectInfoCase {id:string;item_id:string;author_id:string;publisher_name:string;kind:StoreKind;revision:number;created_at:string;manual_requested?:number;auto_codes?:string[]|null;auto_reasons?:string[];appeal_message?:string|null;payload:{name:string;summary:string;description:string;media:ProjectMedia[]}}
+export type AutoReviewFilter='spot'|'all'|'manual'|'rejected';
+export interface AutoReviewCheck {id:string;subject_kind:'info'|'release'|'artifact';subject_id:string;item_id:string|null;outcome:'approved'|'rejected'|'manual'|'waiting';codes:string[];reasons:string[];rules_version:number;spot_check:number;spot_reviewer_id:string|null;spot_note:string|null;spot_reviewed_at:string|null;created_at:string;name:string|null;kind:StoreKind|null;publisher_name:string|null;item_state:string|null}
+export interface ReviewTerm {id:number;kind:'blocked'|'reserved'|'signal';term:string;created_by:string;created_at:string}
 export interface StoreContent { info_approved?:number;cover_id?:string|null;
   id: string; kind: StoreKind; project_type?: DeveloperProjectType; name: string; summary: string; description: string; publisher_name: string;
   state: 'draft' | 'pending_review' | 'published' | 'quarantined'; revision: number; version: string | null;
@@ -53,6 +56,12 @@ export const store = {
   mediaBlob:(id:string)=>requestBlob('/store/media/'+encodeURIComponent(id)),
   uploadMedia:(item:StoreContent,kind:ProjectMedia['kind'],file:File)=>{preventTestWrite();return request('/publisher/items/'+encodeURIComponent(item.id)+'/media?kind='+kind,{method:'POST',headers:{'If-Match':`"${item.revision}"`,'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(file.name),'X-File-Size':String(file.size)},body:file,signal:AbortSignal.timeout(180000)});},
   removeMedia:(item:StoreContent,id:string)=>{preventTestWrite();return request('/publisher/items/'+encodeURIComponent(item.id)+'/media/'+encodeURIComponent(id),{method:'DELETE',headers:{'If-Match':`"${item.revision}"`}});},
+  autoChecks:(filter:AutoReviewFilter,offset=0)=>request<Page<AutoReviewCheck>>('/manage/store/auto-review?filter='+filter+'&limit=20&offset='+offset),
+  spotCheck:(id:string,note:string)=>request('/manage/store/auto-review/'+encodeURIComponent(id)+'/spot',{method:'POST',body:JSON.stringify({note})}),
+  reviewTerms:()=>request<{data:ReviewTerm[]}>('/manage/store/review-terms'),
+  addReviewTerm:(kind:ReviewTerm['kind'],term:string)=>request('/manage/store/review-terms',{method:'POST',body:JSON.stringify({kind,term})}),
+  removeReviewTerm:(id:number)=>request('/manage/store/review-terms/'+id,{method:'DELETE'}),
+  appeal:(item:StoreContent,message:string)=>{preventTestWrite();return request('/publisher/items/'+encodeURIComponent(item.id)+'/appeal',{method:'POST',body:JSON.stringify({message})});},
   infoCases:(offset=0)=>request<Page<ProjectInfoCase>>('/manage/store/project-info?limit=20&offset='+offset),
   decideInfo:(info:ProjectInfoCase,decision:'approve'|'reject',note:string)=>request('/manage/store/project-info/'+info.id,{method:'POST',headers:{'If-Match':`"${info.revision}"`},body:JSON.stringify({decision,note})}),
   project: (id: string) => { preventTestWrite(); return request<{item: StoreContent; info:ProjectInfoStatus|null;media:ProjectMedia[];releases: {id:string;version:string;review_state:string;created_at:string}[]}>('/publisher/items/' + encodeURIComponent(id)); },
